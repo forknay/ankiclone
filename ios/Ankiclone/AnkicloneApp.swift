@@ -39,17 +39,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 struct AnkicloneApp: App {
   @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
+  init() { Theme.install() }
+
   var body: some Scene {
     WindowGroup {
       HomeView()
         .environment(AppDelegate.sync)
         .environment(AppRouter.shared)
+        .tint(Theme.seal)
+        .preferredColorScheme(.light)
     }
     .modelContainer(for: [DeckRecord.self, NoteRecord.self, CardRecord.self, LessonRecord.self, PendingReview.self])
   }
 }
 
-extension Font {
-  /// PingFang SC, so characters always use their simplified mainland forms.
-  static func hanzi(_ size: CGFloat) -> Font { .custom("PingFang SC", size: size) }
-}

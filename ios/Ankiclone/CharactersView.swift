@@ -48,7 +48,7 @@ struct CharactersView: View {
               HStack {
                 EntryRow(entry: LessonEntry(hanzi: note.hanzi, pinyin: note.pinyin, english: note.english))
                 Spacer()
-                if unreviewed.contains(note.id) { Circle().fill(.blue).frame(width: 7, height: 7).accessibilityLabel("new") }
+                if unreviewed.contains(note.id) { Circle().fill(Theme.jade).frame(width: 7, height: 7).accessibilityLabel("new") }
                 Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary)
               }
               .padding(.vertical, 6)
@@ -70,10 +70,11 @@ struct CharactersView: View {
               Text(note.pinyin).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }
             .frame(maxWidth: .infinity, minHeight: 72)
-            .background(.fill.tertiary, in: .rect(cornerRadius: 10))
+            .background(Theme.card, in: .rect(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.rule, lineWidth: 0.5))
             .overlay(alignment: .topTrailing) {
               if unreviewed.contains(note.id) {
-                Circle().fill(.blue).frame(width: 7, height: 7).padding(6).accessibilityLabel("new")
+                Circle().fill(Theme.jade).frame(width: 7, height: 7).padding(6).accessibilityLabel("new")
               }
             }
           }
@@ -86,6 +87,7 @@ struct CharactersView: View {
         Text(notes.isEmpty ? "No \(tab.rawValue.lowercased()) yet." : "No matches.").foregroundStyle(.secondary).padding()
       }
     }
+    .background(Theme.paper)
     .searchable(text: $search, prompt: "Chinese, pinyin or English")
     .navigationTitle("\(tab.rawValue) (\(notes.count))")
   }
@@ -125,19 +127,23 @@ struct CharacterDetailView: View {
       Section {
         VStack(spacing: 8) {
           Text(note.hanzi).font(.hanzi(72)).textSelection(.enabled)
+            .frame(minWidth: 110, minHeight: 110)
+            .background { if note.hanzi.count == 1 { TianGrid() } }
           Text(note.pinyin).font(.title3)
-          Text(note.english).font(.title3).foregroundStyle(.secondary)
+          Text(note.english).font(.title3).foregroundStyle(Theme.faded)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
       }
+      .cardRows()
 
       let uses = lessonUses
       if !uses.isEmpty {
         Section("Common uses") {
           ForEach(uses, id: \.self) { EntryRow(entry: $0) }
         }
+        .cardRows()
       }
 
       let others = related
@@ -145,6 +151,7 @@ struct CharacterDetailView: View {
         Section("In your cards") {
           ForEach(others) { EntryRow(entry: LessonEntry(hanzi: $0.hanzi, pinyin: $0.pinyin, english: $0.english)) }
         }
+        .cardRows()
       }
 
       Section("Reviews") {
@@ -154,7 +161,9 @@ struct CharacterDetailView: View {
           }
         }
       }
+      .cardRows()
     }
+    .paperBackground()
     .navigationTitle(note.hanzi)
     .navigationBarTitleDisplayMode(.inline)
   }

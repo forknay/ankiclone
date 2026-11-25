@@ -32,6 +32,7 @@ struct PracticeView: View {
           Text(revealed ? "Next" : "Show answer").font(.headline).frame(maxWidth: .infinity, minHeight: 48)
         }
         .buttonStyle(.borderedProminent)
+        .tint(Theme.ink)
         .padding()
       } else {
         Spacer()
@@ -39,6 +40,7 @@ struct PracticeView: View {
         Spacer()
       }
     }
+    .background(Theme.paper)
     .task { shuffle() }
   }
 

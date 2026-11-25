@@ -107,6 +107,19 @@ final class SyncEngine {
     }
   }
 
+  /// Fetches past review counts once, so the review chart starts with history rather than blank.
+  func seedHistory() async {
+    guard !History.isSeeded, AppSettings.isConfigured, let url = URL(string: AppSettings.serverURL)?.appending(path: "history") else { return }
+    var request = URLRequest(url: url)
+    request.setValue("Bearer \(AppSettings.token)", forHTTPHeaderField: "Authorization")
+    struct Response: Decodable { var days: [String: Int]; var months: [String: Int] }
+    guard let (data, response) = try? await URLSession.shared.data(for: request),
+      (response as? HTTPURLResponse)?.statusCode == 200,
+      let history = try? JSONDecoder().decode(Response.self, from: data)
+    else { return }
+    History.seed(days: history.days, months: history.months)
+  }
+
   func registerDevice(token: String) async {
     guard AppSettings.isConfigured, let url = URL(string: AppSettings.serverURL)?.appending(path: "devices") else { return }
     #if DEBUG

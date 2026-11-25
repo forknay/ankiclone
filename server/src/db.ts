@@ -1,4 +1,4 @@
-import { limitsFor, LOOKALIKE_EVERY_DAYS, READING_EVERY_DAYS } from "./config";
+import { limitsFor, LOOKALIKE_EVERY_DAYS, READING_EVERY_DAYS, torontoParts } from "./config";
 
 export async function nextSeq(db: D1Database): Promise<number> {
   const row = await db
@@ -70,4 +70,28 @@ export async function knownCharacters(db: D1Database): Promise<string[]> {
     .prepare("SELECT hanzi FROM notes WHERE deck_id = 'master' AND kind = 'character' ORDER BY rowid")
     .all<{ hanzi: string }>();
   return results.map((row) => row.hanzi);
+}
+
+/**
+ * Reviews per Toronto day for the last 31 days and per month for the last 12, so the app can start
+ * its compact history from what was already reviewed.
+ */
+export async function reviewHistory(db: D1Database, now: number) {
+  const since = now - 366 * DAY_MS;
+  const { results } = await db
+    .prepare("SELECT reviewed_at / 3600000 AS hour, COUNT(*) AS n FROM review_logs WHERE reviewed_at >= ? GROUP BY hour")
+    .bind(since)
+    .all<{ hour: number; n: number }>();
+  const today = torontoParts(new Date(now)).date;
+  const cutoffDay = torontoParts(new Date(now - 30 * DAY_MS)).date;
+  const cutoffMonth = torontoParts(new Date(now - 335 * DAY_MS)).date.slice(0, 7);
+  const days: Record<string, number> = {};
+  const months: Record<string, number> = {};
+  for (const { hour, n } of results) {
+    const date = torontoParts(new Date(hour * 3_600_000)).date;
+    if (date > today) continue;
+    if (date >= cutoffDay) days[date] = (days[date] ?? 0) + n;
+    if (date.slice(0, 7) >= cutoffMonth) months[date.slice(0, 7)] = (months[date.slice(0, 7)] ?? 0) + n;
+  }
+  return { days, months };
 }

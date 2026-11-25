@@ -34,14 +34,15 @@ struct ReviewView: View {
         controls(current)
       } else if loaded {
         Spacer()
-        Image(systemName: "checkmark.circle.fill").font(.system(size: 56)).foregroundStyle(.green)
-        Text("All caught up").font(.title2.weight(.semibold)).padding(.top, 8)
+        Seal(text: "完", size: 72)
+        Text("All caught up").font(.title2.weight(.semibold)).padding(.top, 16)
         Button("Back to decks") { dismiss() }.padding(.top, 16)
         Spacer()
       } else {
         Spacer()
       }
     }
+    .background(Theme.paper)
     .task { advance() }
   }
 
@@ -62,6 +63,7 @@ struct ReviewView: View {
             }
             .buttonStyle(.bordered)
             .tint(grade.color)
+            .foregroundStyle(grade.color)
           }
         }
       } else {
@@ -71,6 +73,7 @@ struct ReviewView: View {
           Text("Show answer").font(.headline).frame(maxWidth: .infinity, minHeight: 48)
         }
         .buttonStyle(.borderedProminent)
+        .tint(Theme.ink)
       }
     }
     .padding()
@@ -147,8 +150,15 @@ struct CardFace: View {
     }
     .frame(maxWidth: .infinity)
     .padding(.horizontal, 20)
-    .padding(.top, 40)
+    .padding(.vertical, 32)
+    .background(Theme.card, in: .rect(cornerRadius: 8))
+    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.rule, lineWidth: 0.5))
+    .padding(.horizontal, 16)
+    .padding(.top, 12)
   }
+
+  /// Single characters sit in a 田字格 grid, like a copybook.
+  private var isSingle: Bool { note.hanzi.count == 1 }
 
   private var hanziSize: CGFloat {
     switch note.kind {
@@ -166,12 +176,14 @@ struct CardFace: View {
         .font(.hanzi(hanziSize))
         .multilineTextAlignment(.center)
         .textSelection(.enabled)
+        .frame(minWidth: isSingle ? 112 : nil, minHeight: isSingle ? 112 : nil)
+        .background { if isSingle { TianGrid() } }
     case .enToZh:
       // The sound is given; the work is picturing the character. The meaning tells homophones apart.
       Text(note.pinyin).font(.largeTitle.weight(.semibold)).multilineTextAlignment(.center)
       Text(CardPrompt.english(note.english, hanzi: note.hanzi, pinyin: note.pinyin))
         .font(.title3)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.faded)
         .multilineTextAlignment(.center)
     }
   }
@@ -186,16 +198,18 @@ struct CardFace: View {
             Text(member.hanzi).font(.hanzi(40))
             VStack(alignment: .leading, spacing: 2) {
               Text(member.pinyin).font(.title3)
-              Text(member.english).foregroundStyle(.secondary)
+              Text(member.english).foregroundStyle(Theme.faded)
             }
           }
         }
       }
     } else if direction == .enToZh {
       Text(note.hanzi).font(.hanzi(hanziSize)).multilineTextAlignment(.center)
+        .frame(minWidth: isSingle ? 112 : nil, minHeight: isSingle ? 112 : nil)
+        .background { if isSingle { TianGrid() } }
     } else {
       Text(note.pinyin).font(.title3).multilineTextAlignment(.center)
-      Text(note.english).font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
+      Text(note.english).font(.title3).foregroundStyle(Theme.faded).multilineTextAlignment(.center)
     }
   }
 }
@@ -203,10 +217,10 @@ struct CardFace: View {
 extension Grade {
   fileprivate var color: Color {
     switch self {
-    case .again: .red
-    case .hard: .orange
-    case .good: .green
-    case .easy: .blue
+    case .again: Theme.seal
+    case .hard: Theme.ochre
+    case .good: Theme.jade
+    case .easy: Theme.indigo
     }
   }
 }

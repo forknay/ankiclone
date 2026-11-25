@@ -1,5 +1,6 @@
 import { agentContext, postDaily } from "./agent";
 import { apnsSender, ApnsConfig } from "./apns";
+import { reviewHistory } from "./db";
 import { morningMessage, PushDevice, runMorningPush } from "./push";
 import { sync, syncInputError, SyncInput } from "./sync";
 import type { DailyInput } from "./validate";
@@ -53,8 +54,9 @@ export default {
       return json(result.body, result.status);
     }
 
-    if (route === "POST /sync" || route === "POST /devices") {
+    if (route === "POST /sync" || route === "POST /devices" || route === "GET /history") {
       if (!(await tokenMatches(token, env.APP_TOKEN))) return json({ error: "unauthorized" }, 401);
+      if (route === "GET /history") return json(await reviewHistory(env.DB, now));
       if (route === "POST /sync") {
         const input = await readJson<SyncInput>(request);
         const problem = input ? syncInputError(input) : "body must be JSON";

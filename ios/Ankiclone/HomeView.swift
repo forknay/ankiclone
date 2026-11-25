@@ -17,6 +17,8 @@ struct HomeView: View {
   @State private var studyingAll = false
   @State private var practising = false
   @State private var activeSince: Date?
+  @State private var showingMoreDecks = false
+  @State private var showingEarlierLessons = false
   @AppStorage(Stats.revealsKey) private var reveals = 0
   @AppStorage(Stats.secondsKey) private var secondsInApp = 0.0
   @Query(filter: #Predicate<NoteRecord> { $0.deckID == "master" && $0.kind == "character" }) private var masterNotes: [NoteRecord]
@@ -36,34 +38,45 @@ struct HomeView: View {
     NavigationStack {
       List {
         if let lesson = lessons.first {
-          Section("Latest lesson") {
+          Section {
             NavigationLink(value: lesson.date) {
               VStack(alignment: .leading, spacing: 4) {
-                Text(lesson.title).font(.hanzi(18))
-                Text(lesson.date).font(.caption).foregroundStyle(.secondary)
+                Text(lesson.title).font(.hanzi(19))
+                Text(lesson.date).font(.caption).foregroundStyle(Theme.faded)
               }
+              .padding(.vertical, 2)
             }
+          } header: {
+            InkHeader("今日", "Latest lesson")
           }
+          .cardRows()
         }
 
         Section {
           Button {
             studyingAll = true
           } label: {
-            Label(total == 0 ? "Nothing due" : "Study all \(total) cards", systemImage: "play.fill")
+            Label(total == 0 ? "Nothing due" : "Study all \(total) cards", systemImage: total == 0 ? "checkmark" : "play.fill")
               .font(.headline)
+              .foregroundStyle(total == 0 ? Theme.faded : Theme.card)
+              .frame(maxWidth: .infinity, minHeight: 34)
           }
           .disabled(total == 0)
+          .listRowBackground(total == 0 ? Theme.card : Theme.seal)
           Button {
             practising = true
           } label: {
             Label("Endless reading practice", systemImage: "infinity")
           }
+          .cardRows()
+        } header: {
+          InkHeader("学习", "Study")
         } footer: {
           Text("Endless practice shuffles every reading card you've seen. It doesn't change your schedule.")
+            .foregroundStyle(Theme.faded)
         }
 
-        Section("Progress") {
+        Section {
           NavigationLink {
             CharactersView()
           } label: {
@@ -75,34 +88,57 @@ struct HomeView: View {
             let current = activeSince.map { max(0, context.date.timeIntervalSince($0)) } ?? 0
             LabeledContent("Time in app", value: Stats.formatTime(secondsInApp + current))
           }
+        } header: {
+          InkHeader("进度", "Totals")
         }
+        .cardRows()
 
-        Section("Decks") {
+        let (mainDecks, moreDecks) = splitDecks
+        Section {
           if decks.isEmpty {
             Text(emptyMessage).foregroundStyle(.secondary)
           }
-          ForEach(decks) { deck in
-            NavigationLink {
-              DeckView(deck: deck)
+          ForEach(mainDecks) { deckRow($0, counts: counts) }
+          if !moreDecks.isEmpty {
+            DisclosureGroup(isExpanded: $showingMoreDecks) {
+              ForEach(moreDecks) { deckRow($0, counts: counts) }
             } label: {
               HStack {
-                Text(deck.name)
+                Text("More decks (\(moreDecks.count))")
                 Spacer()
-                CountBadges(counts: counts[deck.id] ?? QueueCounts())
+                CountBadges(counts: moreDecks.reduce(into: QueueCounts()) { total, deck in
+                  let deckCounts = counts[deck.id] ?? QueueCounts()
+                  total.overdue += deckCounts.overdue
+                  total.learning += deckCounts.learning
+                  total.fresh += deckCounts.fresh
+                })
               }
             }
           }
+        } header: {
+          InkHeader("卡组", "Decks")
         }
+        .cardRows()
 
         if lessons.count > 1 {
-          Section("Earlier lessons") {
-            ForEach(lessons.dropFirst()) { lesson in
-              NavigationLink(value: lesson.date) {
-                Text(lesson.title).font(.hanzi(16))
+          Section {
+            DisclosureGroup("\(lessons.count - 1) lessons", isExpanded: $showingEarlierLessons) {
+              ForEach(lessons.dropFirst()) { lesson in
+                NavigationLink(value: lesson.date) {
+                  VStack(alignment: .leading, spacing: 2) {
+                    Text(lesson.title).font(.hanzi(16))
+                    Text(lesson.date).font(.caption).foregroundStyle(Theme.faded)
+                  }
+                }
               }
             }
+          } header: {
+            InkHeader("往日", "Earlier lessons")
           }
+          .cardRows()
         }
+
+        ProgressCharts()
 
         if case .offline(let reason) = sync.status {
           Section {
@@ -111,7 +147,8 @@ struct HomeView: View {
           }
         }
       }
-      .navigationTitle("Flashcards")
+      .paperBackground()
+      .navigationTitle("学字")
       .navigationDestination(for: String.self) { date in
         if let lesson = lessons.first(where: { $0.date == date }) { LessonView(lesson: lesson) }
       }
@@ -119,6 +156,7 @@ struct HomeView: View {
         if let lesson = lessons.first(where: { $0.date == date }) { LessonView(lesson: lesson) }
       }
       .toolbar {
+        ToolbarItem(placement: .topBarLeading) { Seal(size: 28) }
         ToolbarItem(placement: .topBarTrailing) {
           Button("Settings", systemImage: "gearshape") { showingSettings = true }
         }
@@ -148,6 +186,28 @@ struct HomeView: View {
     }
   }
 
+  /// The decks used every day stay in view: the master deck, look-alikes and this week's reading
+  /// deck. Older weekly decks go under More decks.
+  private var splitDecks: ([DeckRecord], [DeckRecord]) {
+    let latestReading = decks.first { $0.kind == "reading" }?.id
+    let main = decks.filter { ["master", "lookalikes"].contains($0.kind) || $0.id == latestReading }
+      .sorted { ($0.kind == "master" ? 0 : 1, -$0.createdAt) < ($1.kind == "master" ? 0 : 1, -$1.createdAt) }
+    let mainIDs = Set(main.map(\.id))
+    return (main, decks.filter { !mainIDs.contains($0.id) })
+  }
+
+  private func deckRow(_ deck: DeckRecord, counts: [String: QueueCounts]) -> some View {
+    NavigationLink {
+      DeckView(deck: deck)
+    } label: {
+      HStack {
+        Text(deck.name)
+        Spacer()
+        CountBadges(counts: counts[deck.id] ?? QueueCounts())
+      }
+    }
+  }
+
   private var emptyMessage: String {
     switch sync.status {
     case .syncing: "Downloading your cards…"
@@ -158,6 +218,7 @@ struct HomeView: View {
 
   private func refresh() async {
     await sync.sync(context)
+    await sync.seedHistory()
     now = Date()
     Stats.backfillReveals(from: cards)
     guard AppSettings.isConfigured else { return }
@@ -171,16 +232,16 @@ struct CountBadges: View {
 
   var body: some View {
     HStack(spacing: 10) {
-      badge(counts.overdue, .red, "overdue")
-      badge(counts.learning, .orange, "learning")
-      badge(counts.fresh, .blue, "new")
+      badge(counts.overdue, Theme.seal, "overdue")
+      badge(counts.learning, Theme.ochre, "learning")
+      badge(counts.fresh, Theme.jade, "new")
     }
     .font(.subheadline.monospacedDigit().weight(.semibold))
   }
 
   private func badge(_ value: Int, _ color: Color, _ label: String) -> some View {
     Text("\(value)")
-      .foregroundStyle(value == 0 ? Color.secondary.opacity(0.5) : color)
+      .foregroundStyle(value == 0 ? Theme.rule : color)
       .accessibilityLabel("\(value) \(label)")
   }
 }
@@ -202,15 +263,18 @@ struct DeckView: View {
     let counts = StudyQueue.counts(cards.map(\.queueCard), now: Date())
     List {
       Section {
-        LabeledContent("Overdue") { Text("\(counts.overdue)").foregroundStyle(.red) }
-        LabeledContent("Learning") { Text("\(counts.learning)").foregroundStyle(.orange) }
-        LabeledContent("New") { Text("\(counts.fresh)").foregroundStyle(.blue) }
+        LabeledContent("Overdue") { Text("\(counts.overdue)").foregroundStyle(Theme.seal) }
+        LabeledContent("Learning") { Text("\(counts.learning)").foregroundStyle(Theme.ochre) }
+        LabeledContent("New") { Text("\(counts.fresh)").foregroundStyle(Theme.jade) }
         LabeledContent("Total cards", value: "\(cards.count)")
       }
+      .cardRows()
       Section {
         Button("Study \(counts.total) cards") { studying = true }.disabled(counts.total == 0)
       }
+      .cardRows()
     }
+    .paperBackground()
     .navigationTitle(deck.name)
     .fullScreenCover(isPresented: $studying, onDismiss: { Task { await sync.sync(context) } }) {
       ReviewView(deckID: deck.id)
@@ -228,11 +292,13 @@ struct LessonView: View {
   var body: some View {
     List {
       if let content = body_ {
-        Section { Text(content.intro) }
+        Section { Text(content.intro) }.cardRows()
         ForEach(content.characters, id: \.hanzi) { character in
           Section {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
+            HStack(alignment: .center, spacing: 14) {
               Text(character.hanzi).font(.hanzi(44))
+                .frame(width: 64, height: 64)
+                .background { TianGrid() }
               VStack(alignment: .leading) {
                 Text(character.pinyin).font(.title3)
                 Text(character.english).foregroundStyle(.secondary)
@@ -240,24 +306,32 @@ struct LessonView: View {
             }
             ForEach(character.uses, id: \.self) { EntryRow(entry: $0) }
           }
+          .cardRows()
         }
         if !content.words.isEmpty {
-          Section("New words") {
+          Section {
             ForEach(content.words, id: \.self) { EntryRow(entry: $0) }
+          } header: {
+            InkHeader("新词", "New words")
           }
+          .cardRows()
         }
         if content.sentenceCount > 0 {
-          Section { Text("This week's reading deck has \(content.sentenceCount) sentences, unlocking a few each day.") }
+          Section { Text("This week's reading deck has \(content.sentenceCount) sentences, unlocking a few each day.") }.cardRows()
         }
         if let groups = content.lookalikes, !groups.isEmpty {
-          Section("New look-alike sets") {
+          Section {
             Text(groups.joined(separator: "   ")).font(.hanzi(24))
+          } header: {
+            InkHeader("形近", "New look-alike sets")
           }
+          .cardRows()
         }
       } else {
         Text("This lesson couldn't be displayed.")
       }
     }
+    .paperBackground()
     .navigationTitle(lesson.title)
     .navigationBarTitleDisplayMode(.inline)
   }
@@ -270,7 +344,7 @@ struct EntryRow: View {
     VStack(alignment: .leading, spacing: 2) {
       Text(entry.hanzi).font(.hanzi(20))
       Text(entry.pinyin).font(.subheadline)
-      Text(entry.english).font(.subheadline).foregroundStyle(.secondary)
+      Text(entry.english).font(.subheadline).foregroundStyle(Theme.faded)
     }
     .padding(.vertical, 2)
   }
@@ -297,6 +371,7 @@ struct SettingsView: View {
           Text("Stored in this iPhone's Keychain.")
         }
       }
+      .paperBackground()
       .navigationTitle("Settings")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

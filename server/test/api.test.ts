@@ -406,3 +406,29 @@ describe("morning push", () => {
     expect(count).toBe(0);
   });
 });
+
+describe("GET /history", () => {
+  it("groups reviews by Toronto day and month, dropping what's too old", async () => {
+    await seedKnown("我");
+    const now = Date.now();
+    const day = 86_400_000;
+    await syncFrom(0, {
+      reviews: [
+        reviewOf("h1", "c1", now - 1000, now + day),
+        reviewOf("h2", "c1", now - 500, now + day),
+        reviewOf("h3", "c1", now - 10 * day, now + day),
+        reviewOf("h4", "c1", now - 100 * day, now + day),
+        reviewOf("h5", "c1", now - 400 * day, now + day),
+      ],
+    });
+    const history = (await (await app("/history")).json()) as any;
+    const date = (ms: number) => torontoParts(new Date(ms)).date;
+    expect(history.days[date(now)]).toBe(2);
+    expect(history.days[date(now - 10 * day)]).toBe(1);
+    expect(history.days[date(now - 100 * day)]).toBeUndefined();
+    expect(history.months[date(now - 100 * day).slice(0, 7)]).toBe(1);
+    const total = Object.values(history.months).reduce((a: number, b: any) => a + b, 0);
+    expect(total).toBe(4);
+    expect((await call("/history", "agent-test-token")).status).toBe(401);
+  });
+});
