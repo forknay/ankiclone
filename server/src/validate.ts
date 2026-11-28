@@ -38,12 +38,20 @@ export function hanOf(text: string): string[] {
   return text.match(HAN) ?? [];
 }
 
+/** "not 千", "unlike 住", "vs 助", "cf. 网": contrasting with other characters, a hint on reverse cards. */
+const CONTRAST_HINT = /\b(not|unlike|vs\.?|versus|cf\.?|compare|confused with)\s[^;,()]*\p{Script=Han}/iu;
+
 function checkEntry(entry: Entry | undefined, label: string, errors: string[]): boolean {
   if (typeof entry?.hanzi !== "string" || typeof entry?.pinyin !== "string" || typeof entry?.english !== "string") {
     errors.push(`${label}: hanzi, pinyin and english must all be strings`);
     return false;
   }
   if (!entry.english.trim()) errors.push(`${label}: english is empty`);
+  if (CONTRAST_HINT.test(entry.english)) {
+    errors.push(
+      `${label}: english "${entry.english}" contrasts with other characters. Don't name look-alikes or homophones ("not 千 or 于"): on the pinyin-first card that gives the answer away. Use a short gloss, optionally "(as in <word>)".`,
+    );
+  }
   if (!SENTENCE_TEXT.test(entry.hanzi)) {
     errors.push(`${label}: "${entry.hanzi}" must contain only Chinese characters and Chinese punctuation (write numbers in characters)`);
   }

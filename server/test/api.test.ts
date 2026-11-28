@@ -407,6 +407,25 @@ describe("morning push", () => {
   });
 });
 
+describe("contrast hints", () => {
+  it("rejects glosses that name look-alike characters", async () => {
+    const daily = goodDaily();
+    daily.characters[0].english = "to study (not 字 or 子)";
+    daily.words[0].english = "hello, unlike 再见";
+    const errors = await postDailyErrors(daily);
+    expect(errors).toContain('characters[0]: english "to study (not 字 or 子)" contrasts');
+    expect(errors).toContain('words[0]: english "hello, unlike 再见" contrasts');
+  });
+
+  it("allows a plain 'not' followed by an example word", async () => {
+    const daily = goodDaily();
+    daily.characters[0].english = "not very (as in 学生 student)";
+    const response = await agent("/agent/daily", daily);
+    const body = (await response.json()) as any;
+    expect((body.errors ?? []).join("\n")).not.toContain("contrasts");
+  });
+});
+
 describe("GET /history", () => {
   it("groups reviews by Toronto day and month, dropping what's too old", async () => {
     await seedKnown("我");

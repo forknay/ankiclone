@@ -159,8 +159,11 @@ Rules, enforced by the server unless noted:
 
 - Simplified characters only. Each `characters` entry is exactly one character, with 2–4 common
   uses, including a word and an example sentence.
-- A character's `english` is a short gloss, enough to tell it apart from homophones. Learners see
-  "zhù · to pour; to focus on" and must picture 注, not 住 or 助.
+- A character's `english` is a short gloss, enough to tell it apart from homophones by meaning
+  alone. Learners see "zhù · to pour; to focus on" and must picture the character.
+- Never name other characters in `english` to contrast with them: no "(not 千 or 于)", "unlike 住"
+  or "vs 助". On the pinyin-first card that shows which look-alikes to rule out and gives the answer
+  away. An "(as in 注意 to pay attention)" example word is fine: the app blanks the answer character.
 - Pinyin has lowercase tone marks and one space-separated syllable per character, with no
   punctuation. Use the tone as actually spoken in that word, including neutral tones (`xīng xing`).
 - Write numbers as characters, not digits.
