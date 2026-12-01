@@ -58,8 +58,12 @@ encouraging review day ("Review day: catching up").
 Pick characters not in `knownCharacters`. Choose them so they **complement** what is being learned,
 in this order of preference:
 
-1. Very common characters (roughly the 1,500 most frequent) that the learner certainly says every
-   day.
+1. Characters near the top of **spoken** frequency (how often they come up in conversation, as in
+   film and TV subtitle counts, not newspaper text). Favour the function words and particles that
+   make sentences sound natural, such as 了, 吧, 呢, 啊, 就, 还, 都, 才, 再, 又, 给, 让, 把, 被,
+   已经 and 可以, over a rarer noun. Each one unlocks natural sentences for every later reading deck.
+   Over the weeks, balance everyday casual use with what's common in professional settings (会议,
+   安排, 负责), so the learner isn't limited to one register.
 2. Ones that form common words with **struggling** characters, so those get seen in new company.
    For example, if 意 is struggling, 注 gives 注意.
 3. Ones that form common words with other known characters.
@@ -74,15 +78,31 @@ words containing struggling characters. Check `recentlyLearned` to avoid repeats
 
 ## 3. Weekly reading deck (only when `readingDeckDue` is true and `limits.sentences` is above 0)
 
-Write exactly `limits.sentences` (100) natural, spoken-style sentences for reading practice. The app
-unlocks them 15 a day.
+Write up to `limits.sentences` (100) sentences for reading practice. The app unlocks them 15 a day.
 
+**Every sentence must be something a native speaker from Beijing would actually say or write
+today.** The learner is a heritage speaker from Beijing, learning to read standard Mainland Chinese
+in simplified characters. The goal is fluency in both everyday casual life and a professional
+setting, so mix the two registers across the deck.
+
+- Before keeping a sentence, picture where it would be said or written (at dinner, in a text, in a
+  work meeting, in an email, on a sign). If you can't, or it only makes sense as a translation of
+  English, drop it.
+- Avoid English word order and calques, textbook phrases nobody uses, and archaic or literary
+  wording. Use particles and measure words the way people really do.
+- **Fewer but natural.** If the known characters can't support 100 good sentences, send fewer. A
+  deck of 60 natural sentences beats 100 with forced ones.
+- When a sentence is mainly used in one medium and that isn't obvious, say so briefly in
+  `english`, e.g. "Good morning! (mostly in texts)". Do this only when it matters, not on every
+  sentence.
 - Use only known characters plus today's new ones.
 - Vary the length: about a third short (4–7 characters), a third medium (8–12), and a third longer
-  (13–20, with a comma).
+  (13–20, with a comma). Short sentences suffer most from a small vocabulary. If short ones can't
+  be made natural, write fewer of them.
 - Spread coverage widely across the whole known set, so the deck tests recognition in many
   contexts. Make sure every struggling character appears in at least two sentences, in different
-  contexts. Characters learned in the last two weeks should appear at least once each.
+  contexts. Characters learned in the last two weeks should appear at least once each. Naturalness
+  wins over coverage: skip a character rather than force it into an odd sentence.
 - Mix topics, and avoid near-duplicate sentences.
 - Don't set `reverse`: sentences are Chinese-first only.
 
